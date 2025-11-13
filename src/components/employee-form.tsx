@@ -87,19 +87,6 @@ export default function EmployeeForm() {
 
   return (
     <div className="max-w-5xl mx-auto">
-      {serverIssues.length > 0 && (
-        <Alert variant="destructive" className="mb-6">
-          <Terminal className="h-4 w-4" />
-          <AlertTitle>AI Validation Issues Detected</AlertTitle>
-          <AlertDescription>
-            <ul className="list-disc pl-5 mt-2">
-              {serverIssues.map((issue, i) => (
-                <li key={i}>{issue}</li>
-              ))}
-            </ul>
-          </AlertDescription>
-        </Alert>
-      )}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <Card>

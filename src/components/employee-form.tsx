@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
-import { CalendarIcon, Loader2, User, FileImage, Upload } from 'lucide-react';
+import { CalendarIcon, Loader2, User, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { employeeSchema, type EmployeeFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
@@ -34,6 +34,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { FirestorePermissionError, errorEmitter } from '@/firebase';
 
 async function uploadFile(file: File, path: string): Promise<string> {
     const storage = getStorage();
@@ -92,7 +93,18 @@ export default function EmployeeForm() {
         };
 
         const employeesCollection = collection(firestore, 'employees');
-        await addDoc(employeesCollection, employeeData);
+        await addDoc(employeesCollection, employeeData)
+          .catch((error) => {
+            // This ensures Firestore permission errors are surfaced correctly.
+            const contextualError = new FirestorePermissionError({
+              operation: 'create',
+              path: employeesCollection.path,
+              requestResourceData: employeeData,
+            });
+            errorEmitter.emit('permission-error', contextualError);
+            // Re-throw to be caught by the outer catch block
+            throw contextualError;
+          });
         
         toast({
           title: 'Success!',
@@ -102,18 +114,20 @@ export default function EmployeeForm() {
         form.reset();
         setPhotoPreview(null);
 
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error adding employee: ", error);
         toast({
           variant: 'destructive',
           title: 'Submission Error',
-          description: 'An unexpected error occurred. Could not save employee.',
+          description: error.message || 'An unexpected error occurred. Could not save employee.',
         });
       }
     });
   };
 
   const photoRef = form.register('photo');
+  const govtIdPhotoRef = form.register('govtIdPhoto');
+
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -347,7 +361,6 @@ export default function EmployeeForm() {
                 )}
                 />
                 <FormField control={form.control} name="govtIdPhoto" render={({ field }) => {
-                    const govtIdPhotoRef = form.register('govtIdPhoto');
                     return (
                         <FormItem className="md:col-span-2">
                             <FormLabel>Photo of ID</FormLabel>

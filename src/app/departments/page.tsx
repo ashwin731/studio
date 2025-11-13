@@ -1,11 +1,12 @@
+
 'use client';
 
 import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { collection, addDoc } from 'firebase/firestore';
-import { Loader2, Plus } from 'lucide-react';
+import { collection, addDoc, doc, deleteDoc } from 'firebase/firestore';
+import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useCollection, WithId } from '@/firebase/firestore/use-collection';
 import { useFirestore, useMemoFirebase } from '@/firebase';
 
@@ -36,6 +37,17 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -124,6 +136,30 @@ function DepartmentList({
   departments: Department[] | null;
   isLoading: boolean;
 }) {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDelete = async (departmentId: string) => {
+    setIsDeleting(true);
+    try {
+      const departmentDoc = doc(firestore, 'departments', departmentId);
+      await deleteDoc(departmentDoc);
+      toast({
+        title: 'Deleted!',
+        description: 'The department has been successfully deleted.',
+      });
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to delete department.',
+      });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -137,6 +173,7 @@ function DepartmentList({
           <TableHeader>
             <TableRow>
               <TableHead>Department Name</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -144,20 +181,45 @@ function DepartmentList({
               <>
                 <TableRow>
                   <TableCell><Skeleton className="h-6 w-1/2" /></TableCell>
+                  <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell><Skeleton className="h-6 w-1/3" /></TableCell>
+                  <TableCell><Skeleton className="h-8 w-8 ml-auto" /></TableCell>
                 </TableRow>
               </>
             )}
             {!isLoading && departments?.length === 0 && (
               <TableRow>
-                <TableCell>No departments found.</TableCell>
+                <TableCell colSpan={2}>No departments found.</TableCell>
               </TableRow>
             )}
             {departments?.map((dept) => (
               <TableRow key={dept.id}>
                 <TableCell className="font-medium capitalize">{dept.name}</TableCell>
+                <TableCell className="text-right">
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="icon" disabled={isDeleting}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This action cannot be undone. This will permanently delete the <strong>{dept.name}</strong> department.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDelete(dept.id)} className="bg-destructive hover:bg-destructive/90">
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

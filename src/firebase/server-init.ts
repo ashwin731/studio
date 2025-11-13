@@ -1,51 +1,48 @@
 
 import * as admin from 'firebase-admin';
 
-let app: admin.app.App | null = null;
-
-function initializeFirebaseAdmin() {
+// This function initializes the Firebase Admin SDK. It's designed to run only once.
+function initializeAdminApp() {
+  // If the app is already initialized, we don't need to do anything.
   if (admin.apps.length > 0) {
-    app = admin.apps[0];
-    return;
+    return admin.apps[0] as admin.app.App;
   }
 
-  // When running in a Google Cloud environment, the SDK can automatically
-  // discover the service account credentials.
+  // When running on Google Cloud (like Firebase App Hosting), the SDK can
+  // find the credentials automatically from the environment.
   try {
-    app = admin.initializeApp();
+    const app = admin.initializeApp();
+    return app;
   } catch (e) {
-    console.error('Could not initialize Firebase Admin SDK automatically.', e);
-    // Fallback for local development or other environments
-    // This requires a service account key file.
-    if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-        try {
-            const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-            app = admin.initializeApp({
-                credential: admin.credential.cert(serviceAccount),
-            });
-        } catch(parseError) {
-            console.error('Error parsing FIREBASE_SERVICE_ACCOUNT JSON:', parseError);
-        }
-    } else {
-        console.warn('FIREBASE_SERVICE_ACCOUNT environment variable not set. Firebase Admin SDK might not work locally.')
+    console.warn('Admin SDK automatic initialization failed. Falling back to service account variable.', e);
+  }
+  
+  // For local development, we'll use credentials from an environment variable.
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    try {
+      const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+      const app = admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+      });
+      return app;
+    } catch (parseError) {
+      console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT JSON.', parseError);
+      // We throw here because if the variable is set, it's intended to be used.
+      throw new Error('Firebase Admin SDK could not be initialized due to invalid service account credentials.');
     }
   }
+
+  // If we reach this point, no valid credentials could be found.
+  throw new Error('Firebase Admin SDK could not be initialized. No credentials found.');
 }
 
-// Call initialization once when the module is loaded.
-initializeFirebaseAdmin();
+// Initialize the app when the module is first loaded.
+const adminApp = initializeAdminApp();
 
+// This function provides the initialized Firestore and Auth services.
 export function getFirebaseAdmin() {
-  if (!app) {
-    // This case should ideally not be hit if initialization is correct.
-    initializeFirebaseAdmin();
-    if (!app) {
-        throw new Error('Firebase Admin SDK could not be initialized.');
-    }
-  }
-
   return {
-    firestore: admin.firestore(),
-    auth: admin.auth(),
+    firestore: admin.firestore(adminApp),
+    auth: admin.auth(adminApp),
   };
 }

@@ -63,6 +63,7 @@ function EmployeeRow({ employee }: { employee: Employee }) {
           <div className="font-medium">{employee.fullName}</div>
         </div>
       </TableCell>
+      <TableCell>{employee.employeeId}</TableCell>
       <TableCell>
         <Badge variant="outline" className="capitalize">
           {employee.department}
@@ -95,6 +96,7 @@ function EmployeeTable({ employees }: { employees: Employee[] }) {
       <TableHeader>
         <TableRow>
           <TableHead>Employee</TableHead>
+          <TableHead>Employee ID</TableHead>
           <TableHead>Department</TableHead>
           <TableHead>Phone</TableHead>
           <TableHead>Joining Date</TableHead>
@@ -149,8 +151,11 @@ export default function EmployeesPage() {
 
   const filteredEmployees = useMemo(() => {
     if (!employees) return [];
-    return employees.filter((employee) =>
-      employee.fullName.toLowerCase().includes(searchTerm.toLowerCase())
+    const lowercasedTerm = searchTerm.toLowerCase();
+    return employees.filter(
+      (employee) =>
+        employee.fullName.toLowerCase().includes(lowercasedTerm) ||
+        employee.employeeId.toLowerCase().includes(lowercasedTerm)
     );
   }, [employees, searchTerm]);
 
@@ -173,7 +178,7 @@ export default function EmployeesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search by employee name..."
+              placeholder="Search by employee name or ID..."
               className="pl-10"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

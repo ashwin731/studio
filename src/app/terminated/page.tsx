@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { collection, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
@@ -59,6 +59,7 @@ function TerminatedEmployeeRow({ employee }: { employee: TerminatedEmployee }) {
           <div className="font-medium">{employee.fullName}</div>
         </div>
       </TableCell>
+       <TableCell>{employee.employeeId}</TableCell>
       <TableCell>
         <Badge variant="outline" className="capitalize">
           {employee.department}
@@ -76,6 +77,7 @@ function TerminatedEmployeeTable({ employees }: { employees: TerminatedEmployee[
       <TableHeader>
         <TableRow>
           <TableHead>Employee</TableHead>
+          <TableHead>Employee ID</TableHead>
           <TableHead>Department</TableHead>
           <TableHead>Termination Date</TableHead>
           <TableHead>Reason</TableHead>
@@ -125,9 +127,15 @@ export default function TerminatedEmployeesPage() {
   const { data: employees, isLoading } =
     useCollection<TerminatedEmployee>(employeesQuery);
 
-  const filteredEmployees = employees?.filter((employee) =>
-    employee.fullName.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredEmployees = useMemo(() => {
+    if (!employees) return [];
+    const lowercasedTerm = searchTerm.toLowerCase();
+    return employees.filter(
+      (employee) =>
+        employee.fullName.toLowerCase().includes(lowercasedTerm) ||
+        (employee.employeeId && employee.employeeId.toLowerCase().includes(lowercasedTerm))
+    );
+  }, [employees, searchTerm]);
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -142,7 +150,7 @@ export default function TerminatedEmployeesPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="search"
-              placeholder="Search by employee name..."
+              placeholder="Search by employee name or ID..."
               className="pl-10"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}

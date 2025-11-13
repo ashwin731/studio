@@ -88,6 +88,26 @@
         "govtIdType",
         "govtIdNumber"
       ]
+    },
+    "Department": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Department",
+      "type": "object",
+      "description": "Represents a department in the company.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Department entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the department."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
     }
   },
   "auth": {
@@ -113,8 +133,24 @@
             }
           ]
         }
+      },
+      {
+        "path": "/departments/{departmentId}",
+        "definition": {
+          "entityName": "Department",
+          "schema": {
+            "$ref": "#/backend/entities/Department"
+          },
+          "description": "Stores a list of all company departments.",
+          "params": [
+            {
+              "name": "departmentId",
+              "description": "The unique identifier for the department."
+            }
+          ]
+        }
       }
     ],
-    "reasoning": "Based on the requirements, the core entity is `Employee`. Given the need for secure storage and retrieval, we will use path-based ownership for employee data. This means each employee document will reside under a `employees` collection. This offers simplicity and clarity for security rules. It also cleanly segregates employee data. The data structure ensures that the rules are simple to write and easily debuggable.\n\nThis design facilitates Authorization Independence, because access control is implicitly defined by the document's location under the `/employees/{employeeId}` path. Security rules can grant access based on `request.auth.uid == employeeId` without needing to read any data from other locations. The structure is designed to be filterable using simple queries based on the employee id, department, joining date, etc.\n\nQAPs (Rules are not Filters) is inherently supported because list operations are scoped by employeeId, so rules can efficiently restrict access without needing to iterate through large datasets."
+    "reasoning": "Based on the requirements, the core entity is `Employee`. Given the need for secure storage and retrieval, we will use path-based ownership for employee data. This means each employee document will reside under a `employees` collection. This offers simplicity and clarity for security rules. It also cleanly segregates employee data. The data structure ensures that the rules are simple to write and easily debuggable.\n\nThis design facilitates Authorization Independence, because access control is implicitly defined by the document's location under the `/employees/{employeeId}` path. Security rules can grant access based on `request.auth.uid == employeeId` without needing to read any data from other locations. The structure is designed to be filterable using simple queries based on the employee id, department, joining date, etc.\n\nQAPs (Rules are not Filters) is inherently supported because list operations are scoped by employeeId, so rules can efficiently restrict access without needing to iterate through large datasets. A `departments` collection is added to store department information, making it easy to manage and update departments across the app."
   }
 }

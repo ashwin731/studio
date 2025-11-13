@@ -9,39 +9,50 @@
  * Department data is stored under the `/departments/{departmentId}` path.
  * Terminated employee data is stored under `/terminatedEmployees/{terminatedEmployeeId}`.
  *
- * Key Security Decisions:
- * - Employee data access is restricted to the owner.
- * - The list of departments is public to all authenticated users.
- * - For rapid prototyping, any authenticated user can add new departments.
- * - Terminated employee data is readable and writable by any authenticated user for now.
- */
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-
-    /**
-     * @description Public access for development. An employee can only be created with a unique employeeId.
-     */
-    match /employees/{employeeId} {
-      allow read, write: if true;
-      allow create: if !exists(/databases/$(database)/documents/employees/$(employeeId));
-    }
-    
-    /**
-     * @description Allow any authenticated user to read and write departments.
-     * This is required for populating the department dropdowns and adding new ones.
-     */
-    match /departments/{departmentId} {
-        allow read, write: if request.auth != null;
-    }
-
-    /**
-     * @description Allow any authenticated user to read and write terminated employees.
-     */
-    match /terminatedEmployees/{terminatedEmployeeId} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}
-
-    
+- * Key Security Decisions:
+- * - Employee data access is restricted to the owner.
+- * - The list of departments is public to all authenticated users.
+- * - For rapid prototyping, any authenticated user can add new departments.
+- * - Terminated employee data is readable and writable by any authenticated user for now.
++ * Key Security Decisions: 
++ * - Employee data access should be restricted to the owner (not yet fully implemented).
++ * - The list of departments is public to all authenticated users for dropdowns.
++ * - For rapid prototyping, any authenticated user can add new departments.
++ * - Terminated employee data is readable and writable by any authenticated user for archival purposes.
+  */
+ rules_version = '2';
+ service cloud.firestore {
+   match /databases/{database}/documents {
+ 
+     /**
+-     * @description Public access for development. An employee can only be created with a unique employeeId.
++     * @description Rules for the employees collection.
++     * - Any authenticated user can read.
++     * - Creates are allowed only if an employee with the same ID doesn't already exist.
++     * - Updates and deletes are allowed for any authenticated user for now.
+      */
+     match /employees/{employeeId} {
+-      allow read, write: if true;
+-      allow create: if !exists(/databases/$(database)/documents/employees/$(employeeId));
++      allow read, update, delete: if request.auth != null;
++      allow create: if request.auth != null && !exists(/databases/$(database)/documents/employees/$(request.resource.data.employeeId));
+     }
+     
+     /**
+      * @description Allow any authenticated user to read and write departments.
+-     * This is required for populating the department dropdowns and adding new ones.
+      */
+     match /departments/{departmentId} {
+         allow read, write: if request.auth != null;
+     }
+ 
+     /**
+      * @description Allow any authenticated user to read and write terminated employees.
+      */
+     match /terminatedEmployees/{terminatedEmployeeId} {
+       allow read, write: if request.auth != null;
+     }
+   }
+-}
++
++}

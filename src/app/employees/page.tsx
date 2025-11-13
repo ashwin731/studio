@@ -69,7 +69,6 @@ function EmployeeRow({ employee }: { employee: Employee }) {
           {employee.department}
         </Badge>
       </TableCell>
-      <TableCell>{employee.phoneNumber}</TableCell>
       <TableCell>{joiningDate ? format(joiningDate, 'PP') : '-'}</TableCell>
       <TableCell>
         <DropdownMenu>
@@ -98,7 +97,6 @@ function EmployeeTable({ employees }: { employees: Employee[] }) {
           <TableHead>Employee</TableHead>
           <TableHead>Employee ID</TableHead>
           <TableHead>Department</TableHead>
-          <TableHead>Phone</TableHead>
           <TableHead>Joining Date</TableHead>
           <TableHead>
             <span className="sr-only">Actions</span>

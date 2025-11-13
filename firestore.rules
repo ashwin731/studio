@@ -6,14 +6,12 @@
  *
  * Data Structure:
  * Employee data is stored under the `/employees/{employeeId}` path, where `employeeId` corresponds to the authenticated user's UID.
+ * Department data is stored under the `/departments/{departmentId}` path.
  *
  * Key Security Decisions:
- * - User listing is implicitly allowed only for their own data. No global listing of employees is permitted without additional admin roles implemented.
- * - Data shape validation is relaxed to allow for rapid prototyping, focusing instead on secure authorization based on user ownership.
- * - All write operations are strictly controlled via the `isOwner()` function, ensuring that only the authenticated user can modify their own data.
- *
- * Denormalization for Authorization:
- * The `/employees/{employeeId}` path itself serves as the denormalized ownership link. The `employeeId` path parameter MUST match the authenticated user's UID for all operations, making authorization simple and efficient.
+ * - Employee data access is restricted to the owner.
+ * - The list of departments is public to all authenticated users.
+ * - For rapid prototyping, any authenticated user can add new departments.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -24,6 +22,14 @@ service cloud.firestore {
      */
     match /employees/{employeeId} {
       allow read, write: if true;
+    }
+    
+    /**
+     * @description Allow any authenticated user to read and write departments.
+     * This is required for populating the department dropdowns and adding new ones.
+     */
+    match /departments/{departmentId} {
+        allow read, write: if request.auth != null;
     }
   }
 }

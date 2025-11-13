@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { collection, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { PlusCircle, Users, MoreHorizontal, Search } from 'lucide-react';
@@ -11,10 +12,7 @@ import { useFirestore, useMemoFirebase } from '@/firebase';
 import { EmployeeFormValues } from '@/lib/schemas';
 
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -39,17 +37,23 @@ import { Input } from '@/components/ui/input';
 type Employee = WithId<EmployeeFormValues>;
 
 function EmployeeRow({ employee }: { employee: Employee }) {
+  const router = useRouter();
   const fallbackText = employee.fullName
     .split(' ')
     .map((n) => n[0])
     .join('');
-  
-  const joiningDate = employee.joiningDate instanceof Timestamp 
-    ? employee.joiningDate.toDate() 
-    : new Date(employee.joiningDate);
+
+  const joiningDate =
+    employee.joiningDate instanceof Timestamp
+      ? employee.joiningDate.toDate()
+      : new Date(employee.joiningDate);
+
+  const handleDoubleClick = () => {
+    router.push(`/employees/${employee.id}`);
+  };
 
   return (
-    <TableRow>
+    <TableRow onDoubleClick={handleDoubleClick} className="cursor-pointer">
       <TableCell>
         <div className="flex items-center gap-4">
           <Avatar>
@@ -65,9 +69,7 @@ function EmployeeRow({ employee }: { employee: Employee }) {
         </Badge>
       </TableCell>
       <TableCell>{employee.phoneNumber}</TableCell>
-      <TableCell>
-        {joiningDate ? format(joiningDate, 'PP') : '-'}
-      </TableCell>
+      <TableCell>{joiningDate ? format(joiningDate, 'PP') : '-'}</TableCell>
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -111,46 +113,46 @@ function EmployeeTable({ employees }: { employees: Employee[] }) {
 }
 
 function EmptyState() {
-    return (
-        <div className="flex flex-col items-center justify-center py-20 text-center border-2 border-dashed rounded-lg bg-muted/50">
-            <Users className="w-16 h-16 text-muted-foreground" />
-            <p className="mt-4 text-lg font-semibold">No employees found</p>
-            <p className="text-muted-foreground">
-                The employee list will appear here. Start by adding a new employee.
-            </p>
-        </div>
-    );
+  return (
+    <div className="flex flex-col items-center justify-center py-20 text-center border-2 border-dashed rounded-lg bg-muted/50">
+      <Users className="w-16 h-16 text-muted-foreground" />
+      <p className="mt-4 text-lg font-semibold">No employees found</p>
+      <p className="text-muted-foreground">
+        The employee list will appear here. Start by adding a new employee.
+      </p>
+    </div>
+  );
 }
 
 function LoadingSkeleton() {
-    return (
-        <div className="space-y-4">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-        </div>
-    )
+  return (
+    <div className="space-y-4">
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-12 w-full" />
+      <Skeleton className="h-12 w-full" />
+    </div>
+  );
 }
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   const employeesQuery = useMemoFirebase(
     () => collection(firestore, 'employees'),
     [firestore]
   );
-  
-  const { data: employees, isLoading } = useCollection<EmployeeFormValues>(employeesQuery);
+
+  const { data: employees, isLoading } =
+    useCollection<EmployeeFormValues>(employeesQuery);
 
   const filteredEmployees = useMemo(() => {
     if (!employees) return [];
-    return employees.filter(employee =>
+    return employees.filter((employee) =>
       employee.fullName.toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [employees, searchTerm]);
-
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -167,27 +169,30 @@ export default function EmployeesPage() {
         </div>
 
         <div className="mb-6">
-            <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input
-                    type="search"
-                    placeholder="Search by employee name..."
-                    className="pl-10"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                />
-            </div>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Search by employee name..."
+              className="pl-10"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
 
         <Card className="shadow-md">
           <CardContent className="pt-6">
             {isLoading && <LoadingSkeleton />}
-            {!isLoading && filteredEmployees && filteredEmployees.length > 0 && (
-              <EmployeeTable employees={filteredEmployees} />
-            )}
-            {!isLoading && (!filteredEmployees || filteredEmployees.length === 0) && (
-              <EmptyState />
-            )}
+            {!isLoading &&
+              filteredEmployees &&
+              filteredEmployees.length > 0 && (
+                <EmployeeTable employees={filteredEmployees} />
+              )}
+            {!isLoading &&
+              (!filteredEmployees || filteredEmployees.length === 0) && (
+                <EmptyState />
+              )}
           </CardContent>
         </Card>
       </main>

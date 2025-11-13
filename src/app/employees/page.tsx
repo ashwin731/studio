@@ -70,6 +70,7 @@ function EmployeeRow({ employee }: { employee: Employee }) {
         </Badge>
       </TableCell>
       <TableCell>{joiningDate ? format(joiningDate, 'PP') : '-'}</TableCell>
+      <TableCell>{employee.hostelRoomNumber || '-'}</TableCell>
       <TableCell>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -98,6 +99,7 @@ function EmployeeTable({ employees }: { employees: Employee[] }) {
           <TableHead>Employee ID</TableHead>
           <TableHead>Department</TableHead>
           <TableHead>Joining Date</TableHead>
+          <TableHead>Hostel Room No.</TableHead>
           <TableHead>
             <span className="sr-only">Actions</span>
           </TableHead>

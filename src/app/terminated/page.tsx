@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -26,11 +25,20 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import Header from '@/components/layout/header';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 type TerminatedEmployee = WithId<EmployeeFormValues & {
   terminationDate: Timestamp;
   terminationReason: string;
 }>;
+
+type Department = WithId<{ name: string }>;
 
 function TerminatedEmployeeRow({ employee }: { employee: TerminatedEmployee }) {
   const router = useRouter();
@@ -118,24 +126,42 @@ function LoadingSkeleton() {
 export default function TerminatedEmployeesPage() {
   const firestore = useFirestore();
   const [searchTerm, setSearchTerm] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
 
   const employeesQuery = useMemoFirebase(
     () => collection(firestore, 'terminatedEmployees'),
     [firestore]
   );
+  
+  const departmentsQuery = useMemoFirebase(
+    () => collection(firestore, 'departments'),
+    [firestore]
+  );
 
-  const { data: employees, isLoading } =
+  const { data: employees, isLoading: isLoadingEmployees } =
     useCollection<TerminatedEmployee>(employeesQuery);
+
+  const { data: departments, isLoading: isLoadingDepartments } =
+    useCollection<Department>(departmentsQuery);
 
   const filteredEmployees = useMemo(() => {
     if (!employees) return [];
-    const lowercasedTerm = searchTerm.toLowerCase();
     return employees.filter(
-      (employee) =>
-        employee.fullName.toLowerCase().includes(lowercasedTerm) ||
-        (employee.employeeId && employee.employeeId.toLowerCase().includes(lowercasedTerm))
+      (employee) => {
+        const lowercasedTerm = searchTerm.toLowerCase();
+        const matchesSearch = 
+            employee.fullName.toLowerCase().includes(lowercasedTerm) ||
+            (employee.employeeId && employee.employeeId.toLowerCase().includes(lowercasedTerm));
+        
+        const matchesDepartment = 
+            departmentFilter === 'all' || employee.department === departmentFilter;
+
+        return matchesSearch && matchesDepartment;
+      }
     );
-  }, [employees, searchTerm]);
+  }, [employees, searchTerm, departmentFilter]);
+  
+  const isLoading = isLoadingEmployees || isLoadingDepartments;
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -145,8 +171,8 @@ export default function TerminatedEmployeesPage() {
           <h2 className="text-2xl font-bold">Termination Directory</h2>
         </div>
 
-        <div className="mb-6">
-          <div className="relative">
+        <div className="flex gap-4 mb-6">
+           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="search"
@@ -156,6 +182,17 @@ export default function TerminatedEmployeesPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+          <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+            <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Filter by department" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="all">All Departments</SelectItem>
+                {departments?.map(dept => (
+                    <SelectItem key={dept.id} value={dept.name} className="capitalize">{dept.name}</SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <Card className="shadow-md">

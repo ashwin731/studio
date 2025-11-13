@@ -30,11 +30,19 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import Header from '@/components/layout/header';
 import { Input } from '@/components/ui/input';
 
 type Employee = WithId<EmployeeFormValues>;
+type Department = WithId<{ name: string }>;
 
 function EmployeeRow({ employee }: { employee: Employee }) {
   const router = useRouter();
@@ -81,8 +89,8 @@ function EmployeeRow({ employee }: { employee: Employee }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem>Edit</DropdownMenuItem>
-            <DropdownMenuItem>Delete</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push(`/employees/${employee.id}/edit`)}>Edit</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push(`/employees/${employee.id}`)}>Delete</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </TableCell>
@@ -140,24 +148,41 @@ function LoadingSkeleton() {
 export default function EmployeesPage() {
   const firestore = useFirestore();
   const [searchTerm, setSearchTerm] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
 
   const employeesQuery = useMemoFirebase(
     () => collection(firestore, 'employees'),
     [firestore]
   );
+  
+  const departmentsQuery = useMemoFirebase(
+    () => collection(firestore, 'departments'),
+    [firestore]
+  );
 
-  const { data: employees, isLoading } =
+  const { data: employees, isLoading: isLoadingEmployees } =
     useCollection<EmployeeFormValues>(employeesQuery);
+  
+  const { data: departments, isLoading: isLoadingDepartments } =
+    useCollection<Department>(departmentsQuery);
 
   const filteredEmployees = useMemo(() => {
     if (!employees) return [];
-    const lowercasedTerm = searchTerm.toLowerCase();
-    return employees.filter(
-      (employee) =>
-        employee.fullName.toLowerCase().includes(lowercasedTerm) ||
-        employee.employeeId.toLowerCase().includes(lowercasedTerm)
-    );
-  }, [employees, searchTerm]);
+    
+    return employees.filter((employee) => {
+        const lowercasedTerm = searchTerm.toLowerCase();
+        const matchesSearch =
+            employee.fullName.toLowerCase().includes(lowercasedTerm) ||
+            employee.employeeId.toLowerCase().includes(lowercasedTerm);
+        
+        const matchesDepartment = 
+            departmentFilter === 'all' || employee.department === departmentFilter;
+
+        return matchesSearch && matchesDepartment;
+    });
+  }, [employees, searchTerm, departmentFilter]);
+  
+  const isLoading = isLoadingEmployees || isLoadingDepartments;
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -173,8 +198,8 @@ export default function EmployeesPage() {
           </Button>
         </div>
 
-        <div className="mb-6">
-          <div className="relative">
+        <div className="flex gap-4 mb-6">
+          <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input
               type="search"
@@ -184,6 +209,17 @@ export default function EmployeesPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
+          <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
+            <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Filter by department" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="all">All Departments</SelectItem>
+                {departments?.map(dept => (
+                    <SelectItem key={dept.id} value={dept.name} className="capitalize">{dept.name}</SelectItem>
+                ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <Card className="shadow-md">

@@ -58,6 +58,7 @@ export default function EmployeeForm() {
       fullName: '',
       gender: '',
       phoneNumber: '',
+      employeeId: '',
       department: '',
       hostelRoomNumber: '',
       maritalStatus: 'single',
@@ -238,6 +239,14 @@ export default function EmployeeForm() {
               <CardTitle>Professional Information</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+               <FormField control={form.control} name="employeeId" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Employee ID <RequiredIndicator /></FormLabel>
+                    <FormControl><Input placeholder="EMP123" {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <FormField control={form.control} name="department" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Department <RequiredIndicator /></FormLabel>

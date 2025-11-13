@@ -20,6 +20,7 @@ export const employeeSchema = z
       .optional(),
 
     // Professional Information
+    employeeId: z.string().min(1, { message: 'Employee ID is required.' }),
     department: z.string({ required_error: 'Please select a department.' }),
     joiningDate: z.date({ required_error: 'Joining date is required.' }),
     hostelRoomNumber: z.string().optional(),

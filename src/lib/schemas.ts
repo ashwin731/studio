@@ -11,10 +11,10 @@ export const employeeSchema = z
     gender: z.string({ required_error: 'Please select a gender.' }),
     phoneNumber: z.string().min(10, { message: 'Phone number must be at least 10 digits.' }),
     photo: z.any()
-      .refine((files) => !files || files?.length === 1, "Photo is required.")
-      .refine((files) => !files || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+      .refine((files) => !files || files?.length <= 1, "Only one photo is allowed.")
+      .refine((files) => !files || !files?.[0] || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
       .refine(
-        (files) => !files || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+        (files) => !files || !files?.[0] || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
         ".jpg, .jpeg, .png and .webp files are accepted."
       )
       .optional(),
@@ -33,10 +33,10 @@ export const employeeSchema = z
     govtIdType: z.string({ required_error: 'Please select a Government ID type.' }),
     govtIdNumber: z.string().min(5, { message: 'Government ID number is too short.' }),
     govtIdPhoto: z.any()
-      .refine((files) => !files || files?.length === 1, "ID Photo is required.")
-      .refine((files) => !files || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+      .refine((files) => !files || files?.length <= 1, "Only one ID photo is allowed.")
+      .refine((files) => !files || !files?.[0] || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
       .refine(
-        (files) => !files || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+        (files) => !files || !files?.[0] || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
         ".jpg, .jpeg, .png and .webp files are accepted."
       )
       .optional(),

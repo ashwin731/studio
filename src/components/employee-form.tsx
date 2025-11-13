@@ -32,7 +32,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useFirestore } from '@/firebase';
-import { collection, addDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { FirestorePermissionError, errorEmitter } from '@/firebase';
 
@@ -44,6 +44,8 @@ async function uploadFile(file: File, path: string): Promise<string> {
     return downloadURL;
 }
 
+
+const RequiredIndicator = () => <span className="text-destructive">*</span>;
 
 export default function EmployeeForm() {
   const [isPending, startTransition] = useTransition();
@@ -95,14 +97,12 @@ export default function EmployeeForm() {
         const employeesCollection = collection(firestore, 'employees');
         await addDoc(employeesCollection, employeeData)
           .catch((error) => {
-            // This ensures Firestore permission errors are surfaced correctly.
             const contextualError = new FirestorePermissionError({
               operation: 'create',
               path: employeesCollection.path,
               requestResourceData: employeeData,
             });
             errorEmitter.emit('permission-error', contextualError);
-            // Re-throw to be caught by the outer catch block
             throw contextualError;
           });
         
@@ -165,6 +165,8 @@ export default function EmployeeForm() {
                                     field.onChange(e.target.files);
                                     if (e.target.files && e.target.files[0]) {
                                         setPhotoPreview(URL.createObjectURL(e.target.files[0]));
+                                    } else {
+                                        setPhotoPreview(null);
                                     }
                                 }}
                             />
@@ -178,7 +180,7 @@ export default function EmployeeForm() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField control={form.control} name="fullName" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Full Name (as per Govt ID)</FormLabel>
+                      <FormLabel>Full Name (as per Govt ID) <RequiredIndicator /></FormLabel>
                       <FormControl><Input placeholder="John Doe" {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -186,7 +188,7 @@ export default function EmployeeForm() {
                 />
                 <FormField control={form.control} name="dob" render={({ field }) => (
                     <FormItem className="flex flex-col">
-                      <FormLabel>Date of Birth</FormLabel>
+                      <FormLabel>Date of Birth <RequiredIndicator /></FormLabel>
                       <Popover>
                         <PopoverTrigger asChild>
                           <FormControl>
@@ -206,7 +208,7 @@ export default function EmployeeForm() {
                 />
                 <FormField control={form.control} name="gender" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Gender</FormLabel>
+                      <FormLabel>Gender <RequiredIndicator /></FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger></FormControl>
                         <SelectContent>
@@ -221,7 +223,7 @@ export default function EmployeeForm() {
                 />
                 <FormField control={form.control} name="phoneNumber" render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone Number</FormLabel>
+                      <FormLabel>Phone Number <RequiredIndicator /></FormLabel>
                       <FormControl><Input placeholder="+1 123 456 7890" {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -238,7 +240,7 @@ export default function EmployeeForm() {
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <FormField control={form.control} name="department" render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Department</FormLabel>
+                    <FormLabel>Department <RequiredIndicator /></FormLabel>
                     <Select onValueChange={field.onChange} defaultValue={field.value}>
                       <FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl>
                       <SelectContent>
@@ -255,7 +257,7 @@ export default function EmployeeForm() {
               />
               <FormField control={form.control} name="joiningDate" render={({ field }) => (
                   <FormItem className="flex flex-col">
-                    <FormLabel>Joining Date</FormLabel>
+                    <FormLabel>Joining Date <RequiredIndicator /></FormLabel>
                     <Popover>
                       <PopoverTrigger asChild>
                         <FormControl>
@@ -291,7 +293,7 @@ export default function EmployeeForm() {
             <CardContent className="space-y-6">
                 <FormField control={form.control} name="maritalStatus" render={({ field }) => (
                     <FormItem className="space-y-3">
-                        <FormLabel>Marital Status</FormLabel>
+                        <FormLabel>Marital Status <RequiredIndicator /></FormLabel>
                         <FormControl>
                         <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex items-center gap-x-8">
                             <FormItem className="flex items-center space-x-3 space-y-0">
@@ -312,7 +314,7 @@ export default function EmployeeForm() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 animate-in fade-in duration-300">
                   <FormField control={form.control} name="spouseName" render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Spouse Name</FormLabel>
+                        <FormLabel>Spouse Name <RequiredIndicator /></FormLabel>
                         <FormControl><Input placeholder="Jane Doe" {...field} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -320,7 +322,7 @@ export default function EmployeeForm() {
                   />
                   <FormField control={form.control} name="numberOfChildren" render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Number of Children</FormLabel>
+                        <FormLabel>Number of Children <RequiredIndicator /></FormLabel>
                         <FormControl><Input type="number" min="0" placeholder="2" {...field} onChange={event => field.onChange(+event.target.value)} /></FormControl>
                         <FormMessage />
                       </FormItem>
@@ -338,7 +340,7 @@ export default function EmployeeForm() {
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <FormField control={form.control} name="govtIdType" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Government ID Type</FormLabel>
+                        <FormLabel>Government ID Type <RequiredIndicator /></FormLabel>
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select ID type" /></SelectTrigger></FormControl>
                         <SelectContent>
@@ -354,7 +356,7 @@ export default function EmployeeForm() {
                 />
                 <FormField control={form.control} name="govtIdNumber" render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Government ID Number</FormLabel>
+                        <FormLabel>Government ID Number <RequiredIndicator /></FormLabel>
                         <FormControl><Input placeholder="ABC12345" {...field} /></FormControl>
                         <FormMessage />
                     </FormItem>

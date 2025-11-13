@@ -14,9 +14,6 @@ import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import {
   Table,
@@ -159,13 +156,7 @@ export default function EmployeesPage() {
           </Button>
         </div>
         <Card className="shadow-md">
-          <CardHeader>
-            <CardTitle>Employee List</CardTitle>
-            <CardDescription>
-              Search, filter, and manage all employees in your organization.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             {isLoading && <LoadingSkeleton />}
             {!isLoading && employees && employees.length > 0 && (
               <EmployeeTable employees={employees} />

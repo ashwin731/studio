@@ -32,7 +32,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { FirestorePermissionError, errorEmitter } from '@/firebase';
 import type { WithId } from '@/firebase/firestore/use-collection';
 
@@ -64,10 +64,10 @@ export default function EmployeeForm() {
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
     defaultValues: {
+      employeeId: generateEmployeeId(),
       fullName: '',
       gender: '',
       phoneNumber: '',
-      employeeId: generateEmployeeId(),
       department: '',
       hostelRoomNumber: '',
       maritalStatus: 'single',
@@ -102,12 +102,12 @@ export default function EmployeeForm() {
             delete employeeData.govtIdPhoto;
         }
 
-        const employeesCollection = collection(firestore, 'employees');
-        addDoc(employeesCollection, employeeData)
+        const employeeDocRef = doc(firestore, 'employees', data.employeeId);
+        setDoc(employeeDocRef, employeeData)
           .catch((error) => {
             const contextualError = new FirestorePermissionError({
               operation: 'create',
-              path: employeesCollection.path,
+              path: employeeDocRef.path,
               requestResourceData: employeeData,
             });
             errorEmitter.emit('permission-error', contextualError);
@@ -437,3 +437,5 @@ export default function EmployeeForm() {
     </div>
   );
 }
+
+    

@@ -1,8 +1,7 @@
 'use server';
 
 import { employeeSchema, type EmployeeFormValues } from '@/lib/schemas';
-import { initializeFirebase, addDocumentNonBlocking } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { getFirebaseAdmin } from '@/firebase/server-init';
 import { revalidatePath } from 'next/cache';
 
 type ActionResponse = {
@@ -24,15 +23,31 @@ export async function addEmployee(
     };
   }
 
-  const { firestore } = initializeFirebase();
-  const employeesCollection = collection(firestore, 'employees');
+  try {
+    const { firestore } = getFirebaseAdmin();
+    const employeesCollection = firestore.collection('employees');
+    
+    // The Admin SDK uses a different API shape, so we adapt the data slightly.
+    const employeeData = {
+        ...parsed.data,
+        dob: parsed.data.dob.toISOString(),
+        joiningDate: parsed.data.joiningDate.toISOString(),
+    };
 
-  addDocumentNonBlocking(employeesCollection, parsed.data);
+    await employeesCollection.add(employeeData);
 
-  revalidatePath('/employees');
+    revalidatePath('/employees');
 
-  return {
-    success: true,
-    message: 'Employee profile created successfully!',
-  };
+    return {
+      success: true,
+      message: 'Employee profile created successfully!',
+    };
+  } catch (error: any) {
+    console.error('Error adding employee:', error);
+    return {
+      success: false,
+      message: 'An unexpected error occurred. Could not save employee.',
+      issues: [error.message],
+    };
+  }
 }

@@ -33,17 +33,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { FirestorePermissionError, errorEmitter } from '@/firebase';
 
-async function uploadFile(file: File, path: string): Promise<string> {
-    const storage = getStorage();
-    const storageRef = ref(storage, path);
-    await uploadBytes(storageRef, file);
-    const downloadURL = await getDownloadURL(storageRef);
-    return downloadURL;
+async function fileToBase64(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = (error) => reject(error);
+    });
 }
-
 
 const RequiredIndicator = () => <span className="text-destructive">*</span>;
 
@@ -74,23 +73,23 @@ export default function EmployeeForm() {
   const onSubmit = (data: EmployeeFormValues) => {
     startTransition(async () => {
       try {
-        let photoURL = '';
-        let govtIdPhotoURL = '';
+        let photoBase64: string | undefined = undefined;
+        let govtIdPhotoBase64: string | undefined = undefined;
 
         if (data.photo && data.photo.length > 0) {
             const file = data.photo[0];
-            photoURL = await uploadFile(file, `employee-photos/${Date.now()}-${file.name}`);
+            photoBase64 = await fileToBase64(file);
         }
         
         if (data.govtIdPhoto && data.govtIdPhoto.length > 0) {
             const file = data.govtIdPhoto[0];
-            govtIdPhotoURL = await uploadFile(file, `govt-ids/${Date.now()}-${file.name}`);
+            govtIdPhotoBase64 = await fileToBase64(file);
         }
 
         const employeeData = {
           ...data,
-          photo: photoURL,
-          govtIdPhoto: govtIdPhotoURL,
+          photo: photoBase64,
+          govtIdPhoto: govtIdPhotoBase64,
           createdAt: serverTimestamp(),
         };
 
@@ -103,6 +102,7 @@ export default function EmployeeForm() {
               requestResourceData: employeeData,
             });
             errorEmitter.emit('permission-error', contextualError);
+            // Re-throw to be caught by the outer catch block
             throw contextualError;
           });
         
@@ -116,6 +116,7 @@ export default function EmployeeForm() {
 
       } catch (error: any) {
         console.error("Error adding employee: ", error);
+        // This will now catch both upload and Firestore errors
         toast({
           variant: 'destructive',
           title: 'Submission Error',
@@ -124,7 +125,7 @@ export default function EmployeeForm() {
       }
     });
   };
-
+  
   const photoRef = form.register('photo');
   const govtIdPhotoRef = form.register('govtIdPhoto');
 

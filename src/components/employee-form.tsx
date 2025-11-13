@@ -1,10 +1,10 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
-import { CalendarIcon, Loader2, Terminal, User, FileImage } from 'lucide-react';
+import { CalendarIcon, Loader2, User, FileImage } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { employeeSchema, type EmployeeFormValues } from '@/lib/schemas';
 import { addEmployee } from '@/app/employees/new/actions';
@@ -33,11 +33,20 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useAuth, useUser, initiateAnonymousSignIn } from '@/firebase';
 
 export default function EmployeeForm() {
   const [isPending, startTransition] = useTransition();
   const [serverIssues, setServerIssues] = useState<string[]>([]);
   const { toast } = useToast();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    if (!user && !isUserLoading) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
 
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
@@ -61,9 +70,18 @@ export default function EmployeeForm() {
   const photoUrl = form.watch('photo');
 
   const onSubmit = (data: EmployeeFormValues) => {
+    if (!user) {
+       toast({
+        variant: 'destructive',
+        title: 'Authentication Error',
+        description: 'You must be signed in to create an employee.',
+      });
+      return;
+    }
+
     setServerIssues([]);
     startTransition(async () => {
-      const result = await addEmployee(data);
+      const result = await addEmployee(user.uid, data);
 
       if (result.success) {
         toast({
@@ -84,6 +102,14 @@ export default function EmployeeForm() {
       }
     });
   };
+
+  if (isUserLoading) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -321,8 +347,8 @@ export default function EmployeeForm() {
             <Button type="button" variant="outline" onClick={() => form.reset()} disabled={isPending}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending} className="bg-accent hover:bg-accent/90">
-              {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" disabled={isPending || isUserLoading} className="bg-accent hover:bg-accent/90">
+              {(isPending || isUserLoading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Create Employee
             </Button>
           </div>

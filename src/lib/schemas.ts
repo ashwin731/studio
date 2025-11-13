@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+const MAX_FILE_SIZE = 5000000; // 5MB
+const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+
 export const employeeSchema = z
   .object({
     // Personal Details
@@ -7,7 +10,14 @@ export const employeeSchema = z
     dob: z.date({ required_error: 'Date of birth is required.' }),
     gender: z.string({ required_error: 'Please select a gender.' }),
     phoneNumber: z.string().min(10, { message: 'Phone number must be at least 10 digits.' }),
-    photo: z.string().url({ message: 'Please enter a valid image URL.' }).optional().or(z.literal('')),
+    photo: z.any()
+      .refine((files) => !files || files?.length === 1, "Photo is required.")
+      .refine((files) => !files || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+      .refine(
+        (files) => !files || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+        ".jpg, .jpeg, .png and .webp files are accepted."
+      )
+      .optional(),
 
     // Professional Information
     department: z.string({ required_error: 'Please select a department.' }),
@@ -22,7 +32,14 @@ export const employeeSchema = z
     // Identity Verification
     govtIdType: z.string({ required_error: 'Please select a Government ID type.' }),
     govtIdNumber: z.string().min(5, { message: 'Government ID number is too short.' }),
-    govtIdPhoto: z.string().url({ message: 'Please enter a valid image URL.' }).optional().or(z.literal('')),
+    govtIdPhoto: z.any()
+      .refine((files) => !files || files?.length === 1, "ID Photo is required.")
+      .refine((files) => !files || files?.[0]?.size <= MAX_FILE_SIZE, `Max file size is 5MB.`)
+      .refine(
+        (files) => !files || ACCEPTED_IMAGE_TYPES.includes(files?.[0]?.type),
+        ".jpg, .jpeg, .png and .webp files are accepted."
+      )
+      .optional(),
   })
   .superRefine((data, ctx) => {
     if (data.maritalStatus === 'married') {

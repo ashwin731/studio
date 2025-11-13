@@ -4,7 +4,7 @@ import { useState, useTransition } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
-import { CalendarIcon, Loader2, User, FileImage } from 'lucide-react';
+import { CalendarIcon, Loader2, User, FileImage, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { employeeSchema, type EmployeeFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
@@ -32,12 +32,23 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useFirestore } from '@/firebase';
-import { collection, addDoc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { getStorage, ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+
+async function uploadFile(file: File, path: string): Promise<string> {
+    const storage = getStorage();
+    const storageRef = ref(storage, path);
+    await uploadBytes(storageRef, file);
+    const downloadURL = await getDownloadURL(storageRef);
+    return downloadURL;
+}
+
 
 export default function EmployeeForm() {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const firestore = useFirestore();
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
@@ -45,7 +56,6 @@ export default function EmployeeForm() {
       fullName: '',
       gender: '',
       phoneNumber: '',
-      photo: '',
       department: '',
       hostelRoomNumber: '',
       maritalStatus: 'single',
@@ -53,18 +63,36 @@ export default function EmployeeForm() {
       numberOfChildren: 0,
       govtIdType: '',
       govtIdNumber: '',
-      govtIdPhoto: '',
     },
   });
 
   const maritalStatus = form.watch('maritalStatus');
-  const photoUrl = form.watch('photo');
 
   const onSubmit = (data: EmployeeFormValues) => {
     startTransition(async () => {
       try {
+        let photoURL = '';
+        let govtIdPhotoURL = '';
+
+        if (data.photo && data.photo.length > 0) {
+            const file = data.photo[0];
+            photoURL = await uploadFile(file, `employee-photos/${Date.now()}-${file.name}`);
+        }
+        
+        if (data.govtIdPhoto && data.govtIdPhoto.length > 0) {
+            const file = data.govtIdPhoto[0];
+            govtIdPhotoURL = await uploadFile(file, `govt-ids/${Date.now()}-${file.name}`);
+        }
+
+        const employeeData = {
+          ...data,
+          photo: photoURL,
+          govtIdPhoto: govtIdPhotoURL,
+          createdAt: serverTimestamp(),
+        };
+
         const employeesCollection = collection(firestore, 'employees');
-        await addDoc(employeesCollection, data);
+        await addDoc(employeesCollection, employeeData);
         
         toast({
           title: 'Success!',
@@ -72,6 +100,7 @@ export default function EmployeeForm() {
           className: 'bg-accent text-accent-foreground border-green-500',
         });
         form.reset();
+        setPhotoPreview(null);
 
       } catch (error) {
         console.error("Error adding employee: ", error);
@@ -83,6 +112,8 @@ export default function EmployeeForm() {
       }
     });
   };
+
+  const photoRef = form.register('photo');
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -96,7 +127,7 @@ export default function EmployeeForm() {
             <CardContent className="space-y-6">
               <div className="flex items-center gap-6">
                 <Avatar className="w-24 h-24">
-                  <AvatarImage src={photoUrl} alt="Employee Photo" />
+                  <AvatarImage src={photoPreview ?? undefined} alt="Employee Photo" />
                   <AvatarFallback><User className="w-10 h-10" /></AvatarFallback>
                 </Avatar>
                 <FormField
@@ -104,9 +135,26 @@ export default function EmployeeForm() {
                   name="photo"
                   render={({ field }) => (
                     <FormItem className="flex-1">
-                      <FormLabel>Employee Photo URL</FormLabel>
+                      <FormLabel>Employee Photo</FormLabel>
                       <FormControl>
-                        <Input placeholder="https://example.com/photo.jpg" {...field} />
+                        <div className="relative">
+                            <Button type="button" variant="outline" className="w-full justify-start text-left font-normal">
+                                <Upload className="mr-2 h-4 w-4" />
+                                {field.value?.[0]?.name || 'Upload a file'}
+                            </Button>
+                            <Input 
+                                type="file" 
+                                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                accept="image/*"
+                                {...photoRef}
+                                onChange={(e) => {
+                                    field.onChange(e.target.files);
+                                    if (e.target.files && e.target.files[0]) {
+                                        setPhotoPreview(URL.createObjectURL(e.target.files[0]));
+                                    }
+                                }}
+                            />
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -259,7 +307,7 @@ export default function EmployeeForm() {
                   <FormField control={form.control} name="numberOfChildren" render={({ field }) => (
                       <FormItem>
                         <FormLabel>Number of Children</FormLabel>
-                        <FormControl><Input type="number" min="0" placeholder="2" {...field} /></FormControl>
+                        <FormControl><Input type="number" min="0" placeholder="2" {...field} onChange={event => field.onChange(+event.target.value)} /></FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -298,20 +346,30 @@ export default function EmployeeForm() {
                     </FormItem>
                 )}
                 />
-                <FormField control={form.control} name="govtIdPhoto" render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                        <FormLabel>Photo of ID (URL)</FormLabel>
-                        <FormControl>
-                            <div className="flex items-center gap-4">
-                                <div className="w-24 h-16 flex items-center justify-center rounded-md border border-dashed bg-muted">
-                                    <FileImage className="w-8 h-8 text-muted-foreground" />
+                <FormField control={form.control} name="govtIdPhoto" render={({ field }) => {
+                    const govtIdPhotoRef = form.register('govtIdPhoto');
+                    return (
+                        <FormItem className="md:col-span-2">
+                            <FormLabel>Photo of ID</FormLabel>
+                             <FormControl>
+                                <div className="relative">
+                                    <Button type="button" variant="outline" className="w-full justify-start text-left font-normal">
+                                        <Upload className="mr-2 h-4 w-4" />
+                                        {field.value?.[0]?.name || 'Upload a file'}
+                                    </Button>
+                                    <Input 
+                                        type="file" 
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                        accept="image/*"
+                                        {...govtIdPhotoRef}
+                                        onChange={(e) => field.onChange(e.target.files)}
+                                    />
                                 </div>
-                                <Input placeholder="https://example.com/id.jpg" />
-                            </div>
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
-                )}
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )
+                }}
                 />
             </CardContent>
           </Card>

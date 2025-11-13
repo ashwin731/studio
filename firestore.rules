@@ -20,33 +20,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Secures access to employee documents, enforcing user-ownership.
-     * @path /employees/{employeeId}
-     * @allow (get, create, update, delete) if the request is made by the employee with matching ID.
-     *   e.g., request.auth.uid == 'employee123' accessing /employees/employee123.
-     * @deny (get, create, update, delete) if the request is made by a different employee.
-     *   e.g., request.auth.uid == 'employee456' accessing /employees/employee123.
-     * @principle Enforces document ownership for all operations.
+     * @description Public access for development.
      */
     match /employees/{employeeId} {
-      // Helper function to check if the authenticated user is the owner of the document.
-      function isOwner(employeeId) {
-        return request.auth != null && request.auth.uid == employeeId;
-      }
-
-      // Helper function to check if the authenticated user is the owner of the document and it exists.
-      function isExistingOwner(employeeId) {
-        return isOwner(employeeId) && resource != null;
-      }
-
-      // Read rules
-      allow get: if isOwner(employeeId);
-      allow list: if isOwner(employeeId);
-
-      // Write rules
-      allow create: if isOwner(employeeId);
-      allow update: if isExistingOwner(employeeId);
-      allow delete: if isExistingOwner(employeeId);
+      allow read, write: if true;
     }
   }
 }

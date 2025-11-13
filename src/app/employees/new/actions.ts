@@ -2,7 +2,7 @@
 
 import { employeeSchema, type EmployeeFormValues } from '@/lib/schemas';
 import { initializeFirebase } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { collection, addDoc } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 
 type ActionResponse = {
@@ -12,16 +12,8 @@ type ActionResponse = {
 };
 
 export async function addEmployee(
-  userId: string,
   data: EmployeeFormValues
 ): Promise<ActionResponse> {
-  if (!userId) {
-    return {
-      success: false,
-      message: 'Authentication error. Unable to get user ID.',
-    };
-  }
-
   const parsed = employeeSchema.safeParse(data);
 
   if (!parsed.success) {
@@ -34,11 +26,9 @@ export async function addEmployee(
 
   try {
     const { firestore } = initializeFirebase();
-    const employeeRef = doc(firestore, 'employees', userId);
+    const employeesCollection = collection(firestore, 'employees');
 
-    // Note: We are not using the non-blocking update here because we want to await the result
-    // to give user feedback. For a different UX, we could use setDocumentNonBlocking.
-    await setDoc(employeeRef, parsed.data);
+    await addDoc(employeesCollection, parsed.data);
 
     revalidatePath('/employees');
 

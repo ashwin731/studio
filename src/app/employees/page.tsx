@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo } from 'react';
-import { collection } from 'firebase/firestore';
+import { collection, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { PlusCircle, Users, MoreHorizontal } from 'lucide-react';
 
@@ -45,6 +45,10 @@ function EmployeeRow({ employee }: { employee: Employee }) {
     .split(' ')
     .map((n) => n[0])
     .join('');
+  
+  const joiningDate = employee.joiningDate instanceof Timestamp 
+    ? employee.joiningDate.toDate() 
+    : employee.joiningDate;
 
   return (
     <TableRow>
@@ -64,7 +68,7 @@ function EmployeeRow({ employee }: { employee: Employee }) {
       </TableCell>
       <TableCell>{employee.phoneNumber}</TableCell>
       <TableCell>
-        {employee.joiningDate ? format(new Date(employee.joiningDate), 'PP') : '-'}
+        {joiningDate ? format(joiningDate, 'PP') : '-'}
       </TableCell>
       <TableCell>
         <DropdownMenu>

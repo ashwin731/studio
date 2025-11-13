@@ -23,26 +23,19 @@ export async function addEmployee(
     };
   }
 
-  try {
-    const { firestore } = getFirebaseAdmin();
-    const employeesCollection = firestore.collection('employees');
+  // By removing the try/catch, any error from Firestore will now be
+  // thrown and displayed in the Next.js overlay, revealing the true cause.
+  const { firestore } = getFirebaseAdmin();
+  const employeesCollection = firestore.collection('employees');
 
-    // The Admin SDK can handle native JavaScript Date objects directly.
-    // We pass the parsed data without converting dates to strings.
-    await employeesCollection.add(parsed.data);
+  // The Admin SDK can handle native JavaScript Date objects directly.
+  await employeesCollection.add(parsed.data);
 
-    revalidatePath('/employees');
+  revalidatePath('/employees');
 
-    return {
-      success: true,
-      message: 'Employee profile created successfully!',
-    };
-  } catch (error: any) {
-    console.error('Error adding employee:', error);
-    return {
-      success: false,
-      message: 'An unexpected error occurred. Could not save employee.',
-      issues: [error.message],
-    };
-  }
+  // This will only be reached if the Firestore write is successful.
+  return {
+    success: true,
+    message: 'Employee profile created successfully!',
+  };
 }

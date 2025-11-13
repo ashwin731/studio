@@ -1,0 +1,115 @@
+{
+  "entities": {
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee in the Synergy HR system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Employee entity."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Employee's full name as per government ID."
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "description": "Employee's date of birth.",
+          "format": "date-time"
+        },
+        "gender": {
+          "type": "string",
+          "description": "Employee's gender."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Employee's phone number."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "URL of the employee's photo.",
+          "format": "uri"
+        },
+        "department": {
+          "type": "string",
+          "description": "Employee's department."
+        },
+        "joiningDate": {
+          "type": "string",
+          "description": "Employee's joining date.",
+          "format": "date-time"
+        },
+        "hostelRoomNumber": {
+          "type": "string",
+          "description": "Employee's hostel room number, if applicable."
+        },
+        "maritalStatus": {
+          "type": "string",
+          "description": "Employee's marital status (single or married)."
+        },
+        "spouseName": {
+          "type": "string",
+          "description": "Employee's spouse's name, if married."
+        },
+        "numberOfChildren": {
+          "type": "number",
+          "description": "Number of children the employee has."
+        },
+        "govtIdType": {
+          "type": "string",
+          "description": "Type of government ID used for verification."
+        },
+        "govtIdNumber": {
+          "type": "string",
+          "description": "Government ID number."
+        },
+        "govtIdPhotoUrl": {
+          "type": "string",
+          "description": "URL of the government ID photo.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "dateOfBirth",
+        "gender",
+        "phoneNumber",
+        "department",
+        "joiningDate",
+        "maritalStatus",
+        "govtIdType",
+        "govtIdNumber"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/employees/{employeeId}",
+        "definition": {
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Stores employee data. Access is restricted to the employee and authorized admins.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "The unique identifier for the employee. Should match the Firebase Auth UID."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "Based on the requirements, the core entity is `Employee`. Given the need for secure storage and retrieval, we will use path-based ownership for employee data. This means each employee document will reside under a `employees` collection. This offers simplicity and clarity for security rules. It also cleanly segregates employee data. The data structure ensures that the rules are simple to write and easily debuggable.\n\nThis design facilitates Authorization Independence, because access control is implicitly defined by the document's location under the `/employees/{employeeId}` path. Security rules can grant access based on `request.auth.uid == employeeId` without needing to read any data from other locations. The structure is designed to be filterable using simple queries based on the employee id, department, joining date, etc.\n\nQAPs (Rules are not Filters) is inherently supported because list operations are scoped by employeeId, so rules can efficiently restrict access without needing to iterate through large datasets."
+  }
+}

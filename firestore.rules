@@ -1,0 +1,52 @@
+/**
+ * @fileoverview Firestore Security Rules for the Synergy HR system.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for employee data. Each employee can only access their own data, with potential exceptions for administrative roles (currently not defined).
+ *
+ * Data Structure:
+ * Employee data is stored under the `/employees/{employeeId}` path, where `employeeId` corresponds to the authenticated user's UID.
+ *
+ * Key Security Decisions:
+ * - User listing is implicitly allowed only for their own data. No global listing of employees is permitted without additional admin roles implemented.
+ * - Data shape validation is relaxed to allow for rapid prototyping, focusing instead on secure authorization based on user ownership.
+ * - All write operations are strictly controlled via the `isOwner()` function, ensuring that only the authenticated user can modify their own data.
+ *
+ * Denormalization for Authorization:
+ * The `/employees/{employeeId}` path itself serves as the denormalized ownership link. The `employeeId` path parameter MUST match the authenticated user's UID for all operations, making authorization simple and efficient.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Secures access to employee documents, enforcing user-ownership.
+     * @path /employees/{employeeId}
+     * @allow (get, create, update, delete) if the request is made by the employee with matching ID.
+     *   e.g., request.auth.uid == 'employee123' accessing /employees/employee123.
+     * @deny (get, create, update, delete) if the request is made by a different employee.
+     *   e.g., request.auth.uid == 'employee456' accessing /employees/employee123.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /employees/{employeeId} {
+      // Helper function to check if the authenticated user is the owner of the document.
+      function isOwner(employeeId) {
+        return request.auth != null && request.auth.uid == employeeId;
+      }
+
+      // Helper function to check if the authenticated user is the owner of the document and it exists.
+      function isExistingOwner(employeeId) {
+        return isOwner(employeeId) && resource != null;
+      }
+
+      // Read rules
+      allow get: if isOwner(employeeId);
+      allow list: if isOwner(employeeId);
+
+      // Write rules
+      allow create: if isOwner(employeeId);
+      allow update: if isExistingOwner(employeeId);
+      allow delete: if isExistingOwner(employeeId);
+    }
+  }
+}

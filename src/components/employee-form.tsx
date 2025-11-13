@@ -1,6 +1,7 @@
+
 'use client';
 
-import { useState, useTransition, useEffect } from 'react';
+import { useState, useTransition, useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
@@ -68,7 +69,7 @@ export default function EmployeeForm({ employee }: EmployeeFormProps) {
   );
   const { data: departments } = useCollection<Department>(departmentsQuery);
   
-  const defaultValues = isEditMode ? {
+  const defaultValues = useMemo(() => isEditMode ? {
       ...employee,
       dob: employee.dob instanceof Timestamp ? employee.dob.toDate() : new Date(employee.dob),
       joiningDate: employee.joiningDate instanceof Timestamp ? employee.joiningDate.toDate() : new Date(employee.joiningDate),
@@ -86,7 +87,7 @@ export default function EmployeeForm({ employee }: EmployeeFormProps) {
       numberOfChildren: 0,
       govtIdType: '',
       govtIdNumber: '',
-  };
+  }, [employee, isEditMode]);
 
 
   const form = useForm<EmployeeFormValues>({
@@ -99,7 +100,7 @@ export default function EmployeeForm({ employee }: EmployeeFormProps) {
       form.reset(defaultValues);
       setPhotoPreview(employee.photo || null);
     }
-  }, [employee, isEditMode, form, defaultValues]);
+  }, [employee, isEditMode]);
 
 
   const maritalStatus = form.watch('maritalStatus');

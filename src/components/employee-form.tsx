@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
 import { CalendarIcon, Loader2, User, Upload } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { cn, generateEmployeeId } from '@/lib/utils';
 import { employeeSchema, type EmployeeFormValues } from '@/lib/schemas';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -58,7 +58,7 @@ export default function EmployeeForm() {
       fullName: '',
       gender: '',
       phoneNumber: '',
-      employeeId: '',
+      employeeId: generateEmployeeId(),
       department: '',
       hostelRoomNumber: '',
       maritalStatus: 'single',
@@ -111,7 +111,24 @@ export default function EmployeeForm() {
           description: "Employee profile created successfully!",
           className: 'bg-accent text-accent-foreground border-green-500',
         });
-        form.reset();
+        form.reset({
+            ...form.getValues(),
+            fullName: '',
+            gender: '',
+            phoneNumber: '',
+            employeeId: generateEmployeeId(),
+            department: '',
+            hostelRoomNumber: '',
+            maritalStatus: 'single',
+            spouseName: '',
+            numberOfChildren: 0,
+            govtIdType: '',
+            govtIdNumber: '',
+            photo: undefined,
+            govtIdPhoto: undefined,
+            dob: undefined,
+            joiningDate: undefined,
+        });
         setPhotoPreview(null);
 
       } catch (error: any) {

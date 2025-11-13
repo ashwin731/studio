@@ -1,3 +1,4 @@
+
 'use client';
 
 import Image from 'next/image';
@@ -12,6 +13,7 @@ import {
   Heart,
   Users,
   Fingerprint,
+  FileX2
 } from 'lucide-react';
 
 import {
@@ -27,7 +29,7 @@ import type { WithId } from '@/firebase/firestore/use-collection';
 import { Timestamp } from 'firebase/firestore';
 
 type EmployeeDetailViewProps = {
-  employee: WithId<EmployeeFormValues>;
+  employee: WithId<EmployeeFormValues & { terminationDate?: Timestamp, terminationReason?: string }>;
 };
 
 function DetailItem({
@@ -67,6 +69,11 @@ export default function EmployeeDetailView({
     employee.joiningDate instanceof Timestamp
       ? employee.joiningDate.toDate()
       : new Date(employee.joiningDate);
+  const terminationDate =
+    employee.terminationDate &&
+    (employee.terminationDate instanceof Timestamp
+        ? employee.terminationDate.toDate()
+        : new Date(employee.terminationDate));
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">
@@ -190,6 +197,29 @@ export default function EmployeeDetailView({
           )}
         </CardContent>
       </Card>
+
+      {terminationDate && (
+        <Card className="border-destructive">
+            <CardHeader>
+                <CardTitle className="text-destructive flex items-center gap-2">
+                    <FileX2 />
+                    Termination Information
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                <DetailItem 
+                    icon={CalendarIcon}
+                    label="Termination Date"
+                    value={format(terminationDate, 'PPP')}
+                />
+                <DetailItem
+                    icon={Briefcase}
+                    label="Reason for Termination"
+                    value={employee.terminationReason}
+                />
+            </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

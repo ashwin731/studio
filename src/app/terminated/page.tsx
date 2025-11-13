@@ -2,6 +2,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { collection, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { Search, UserX } from 'lucide-react';
@@ -32,6 +33,7 @@ type TerminatedEmployee = WithId<EmployeeFormValues & {
 }>;
 
 function TerminatedEmployeeRow({ employee }: { employee: TerminatedEmployee }) {
+  const router = useRouter();
   const fallbackText = employee.fullName
     .split(' ')
     .map((n) => n[0])
@@ -41,9 +43,13 @@ function TerminatedEmployeeRow({ employee }: { employee: TerminatedEmployee }) {
     employee.terminationDate instanceof Timestamp
       ? employee.terminationDate.toDate()
       : new Date(employee.terminationDate);
+      
+  const handleDoubleClick = () => {
+    router.push(`/terminated/${employee.id}`);
+  };
 
   return (
-    <TableRow>
+    <TableRow onDoubleClick={handleDoubleClick} className="cursor-pointer">
       <TableCell>
         <div className="flex items-center gap-4">
           <Avatar>

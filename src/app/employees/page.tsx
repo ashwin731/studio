@@ -1,10 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { collection, Timestamp } from 'firebase/firestore';
 import { format } from 'date-fns';
-import { PlusCircle, Users, MoreHorizontal } from 'lucide-react';
+import { PlusCircle, Users, MoreHorizontal, Search } from 'lucide-react';
 
 import { useCollection, WithId } from '@/firebase/firestore/use-collection';
 import { useFirestore, useMemoFirebase } from '@/firebase';
@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import Header from '@/components/layout/header';
+import { Input } from '@/components/ui/input';
 
 type Employee = WithId<EmployeeFormValues>;
 
@@ -45,7 +46,7 @@ function EmployeeRow({ employee }: { employee: Employee }) {
   
   const joiningDate = employee.joiningDate instanceof Timestamp 
     ? employee.joiningDate.toDate() 
-    : employee.joiningDate;
+    : new Date(employee.joiningDate);
 
   return (
     <TableRow>
@@ -134,6 +135,7 @@ function LoadingSkeleton() {
 
 export default function EmployeesPage() {
   const firestore = useFirestore();
+  const [searchTerm, setSearchTerm] = useState('');
   
   const employeesQuery = useMemoFirebase(
     () => collection(firestore, 'employees'),
@@ -141,6 +143,14 @@ export default function EmployeesPage() {
   );
   
   const { data: employees, isLoading } = useCollection<EmployeeFormValues>(employeesQuery);
+
+  const filteredEmployees = useMemo(() => {
+    if (!employees) return [];
+    return employees.filter(employee =>
+      employee.fullName.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [employees, searchTerm]);
+
 
   return (
     <div className="flex flex-col h-full bg-background">
@@ -155,13 +165,27 @@ export default function EmployeesPage() {
             </Link>
           </Button>
         </div>
+
+        <div className="mb-6">
+            <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                <Input
+                    type="search"
+                    placeholder="Search by employee name..."
+                    className="pl-10"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+        </div>
+
         <Card className="shadow-md">
           <CardContent className="pt-6">
             {isLoading && <LoadingSkeleton />}
-            {!isLoading && employees && employees.length > 0 && (
-              <EmployeeTable employees={employees} />
+            {!isLoading && filteredEmployees && filteredEmployees.length > 0 && (
+              <EmployeeTable employees={filteredEmployees} />
             )}
-            {!isLoading && (!employees || employees.length === 0) && (
+            {!isLoading && (!filteredEmployees || filteredEmployees.length === 0) && (
               <EmptyState />
             )}
           </CardContent>

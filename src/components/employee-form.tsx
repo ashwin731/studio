@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { format } from 'date-fns';
@@ -32,9 +32,10 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, doc, setDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { FirestorePermissionError, errorEmitter } from '@/firebase';
 import type { WithId } from '@/firebase/firestore/use-collection';
+import { useRouter } from 'next/navigation';
 
 async function fileToBase64(file: File): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -49,21 +50,31 @@ const RequiredIndicator = () => <span className="text-destructive">*</span>;
 
 type Department = WithId<{ name: string }>;
 
-export default function EmployeeForm() {
+type EmployeeFormProps = {
+  employee?: WithId<EmployeeFormValues>;
+};
+
+export default function EmployeeForm({ employee }: EmployeeFormProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
   const firestore = useFirestore();
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const router = useRouter();
+  const [photoPreview, setPhotoPreview] = useState<string | null>(employee?.photo || null);
+  const isEditMode = !!employee;
 
   const departmentsQuery = useMemoFirebase(
     () => (firestore ? collection(firestore, 'departments') : null),
     [firestore]
   );
   const { data: departments } = useCollection<Department>(departmentsQuery);
-
-  const form = useForm<EmployeeFormValues>({
-    resolver: zodResolver(employeeSchema),
-    defaultValues: {
+  
+  const defaultValues = isEditMode ? {
+      ...employee,
+      dob: employee.dob instanceof Timestamp ? employee.dob.toDate() : new Date(employee.dob),
+      joiningDate: employee.joiningDate instanceof Timestamp ? employee.joiningDate.toDate() : new Date(employee.joiningDate),
+      photo: undefined,
+      govtIdPhoto: undefined,
+  } : {
       employeeId: generateEmployeeId(),
       fullName: '',
       gender: '',
@@ -75,8 +86,21 @@ export default function EmployeeForm() {
       numberOfChildren: 0,
       govtIdType: '',
       govtIdNumber: '',
-    },
+  };
+
+
+  const form = useForm<EmployeeFormValues>({
+    resolver: zodResolver(employeeSchema),
+    defaultValues,
   });
+  
+  useEffect(() => {
+    if (isEditMode) {
+      form.reset(defaultValues);
+      setPhotoPreview(employee.photo || null);
+    }
+  }, [employee, isEditMode, form, defaultValues]);
+
 
   const maritalStatus = form.watch('maritalStatus');
 
@@ -85,67 +109,74 @@ export default function EmployeeForm() {
       try {
         const employeeData: any = {
           ...data,
-          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
         };
+
+        if (!isEditMode) {
+            employeeData.createdAt = serverTimestamp();
+        }
 
         if (data.photo && data.photo.length > 0) {
             const file = data.photo[0];
             employeeData.photo = await fileToBase64(file);
         } else {
-            delete employeeData.photo;
+            employeeData.photo = employee?.photo || null; // Keep existing photo if not changed
         }
         
         if (data.govtIdPhoto && data.govtIdPhoto.length > 0) {
             const file = data.govtIdPhoto[0];
             employeeData.govtIdPhoto = await fileToBase64(file);
         } else {
-            delete employeeData.govtIdPhoto;
+            employeeData.govtIdPhoto = employee?.govtIdPhoto || null; // Keep existing ID photo if not changed
         }
 
         const employeeDocRef = doc(firestore, 'employees', data.employeeId);
-        setDoc(employeeDocRef, employeeData)
+        setDoc(employeeDocRef, employeeData, { merge: true }) // Use merge: true for updates
           .catch((error) => {
             const contextualError = new FirestorePermissionError({
-              operation: 'create',
+              operation: isEditMode ? 'update' : 'create',
               path: employeeDocRef.path,
               requestResourceData: employeeData,
             });
             errorEmitter.emit('permission-error', contextualError);
-            // Re-throw to be caught by the outer catch block
             throw contextualError;
           });
         
         toast({
-          title: 'Success!',
-          description: "Employee profile created successfully!",
+          title: `Success!`,
+          description: `Employee profile ${isEditMode ? 'updated' : 'created'} successfully!`,
           className: 'bg-accent text-accent-foreground border-green-500',
         });
-        form.reset({
-            ...form.getValues(),
-            fullName: '',
-            gender: '',
-            phoneNumber: '',
-            employeeId: generateEmployeeId(),
-            department: '',
-            hostelRoomNumber: '',
-            maritalStatus: 'single',
-            spouseName: '',
-            numberOfChildren: 0,
-            govtIdType: '',
-            govtIdNumber: '',
-            photo: undefined,
-            govtIdPhoto: undefined,
-            dob: undefined,
-            joiningDate: undefined,
-        });
-        setPhotoPreview(null);
+        
+        if (isEditMode) {
+            router.push(`/employees/${employee.id}`);
+        } else {
+            form.reset({
+                ...form.getValues(),
+                fullName: '',
+                gender: '',
+                phoneNumber: '',
+                employeeId: generateEmployeeId(),
+                department: '',
+                hostelRoomNumber: '',
+                maritalStatus: 'single',
+                spouseName: '',
+                numberOfChildren: 0,
+                govtIdType: '',
+                govtIdNumber: '',
+                photo: undefined,
+                govtIdPhoto: undefined,
+                dob: undefined,
+                joiningDate: undefined,
+            });
+            setPhotoPreview(null);
+        }
 
       } catch (error: any) {
-        // This will now catch both upload and Firestore errors
         toast({
           variant: 'destructive',
           title: 'Submission Error',
-          description: error.message || 'An unexpected error occurred. Could not save employee.',
+          description: error.message || `An unexpected error occurred. Could not ${isEditMode ? 'update' : 'save'} employee.`,
         });
       }
     });
@@ -192,7 +223,7 @@ export default function EmployeeForm() {
                                     if (e.target.files && e.target.files[0]) {
                                         setPhotoPreview(URL.createObjectURL(e.target.files[0]));
                                     } else {
-                                        setPhotoPreview(null);
+                                        setPhotoPreview(employee?.photo || null);
                                     }
                                 }}
                             />
@@ -235,7 +266,7 @@ export default function EmployeeForm() {
                 <FormField control={form.control} name="gender" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Gender <RequiredIndicator /></FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger></FormControl>
                         <SelectContent>
                           <SelectItem value="male">Male</SelectItem>
@@ -275,7 +306,7 @@ export default function EmployeeForm() {
               <FormField control={form.control} name="department" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Department <RequiredIndicator /></FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl><SelectTrigger><SelectValue placeholder="Select department" /></SelectTrigger></FormControl>
                       <SelectContent>
                         {departments?.map((dept) => (
@@ -329,7 +360,7 @@ export default function EmployeeForm() {
                     <FormItem className="space-y-3">
                         <FormLabel>Marital Status <RequiredIndicator /></FormLabel>
                         <FormControl>
-                        <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className="flex items-center gap-x-8">
+                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex items-center gap-x-8">
                             <FormItem className="flex items-center space-x-3 space-y-0">
                                 <FormControl><RadioGroupItem value="single" /></FormControl>
                                 <FormLabel className="font-normal">Single</FormLabel>
@@ -375,7 +406,7 @@ export default function EmployeeForm() {
                 <FormField control={form.control} name="govtIdType" render={({ field }) => (
                     <FormItem>
                         <FormLabel>Government ID Type <RequiredIndicator /></FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl><SelectTrigger><SelectValue placeholder="Select ID type" /></SelectTrigger></FormControl>
                         <SelectContent>
                             <SelectItem value="passport">Passport</SelectItem>
@@ -424,12 +455,12 @@ export default function EmployeeForm() {
           </Card>
 
           <div className="flex justify-end gap-4">
-            <Button type="button" variant="outline" onClick={() => form.reset()} disabled={isPending}>
+            <Button type="button" variant="outline" onClick={() => isEditMode ? router.back() : form.reset()} disabled={isPending}>
               Cancel
             </Button>
             <Button type="submit" disabled={isPending} className="bg-accent hover:bg-accent/90">
               {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create Employee
+              {isEditMode ? 'Save Changes' : 'Create Employee'}
             </Button>
           </div>
         </form>
@@ -437,5 +468,3 @@ export default function EmployeeForm() {
     </div>
   );
 }
-
-    

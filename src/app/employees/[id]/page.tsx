@@ -1,6 +1,7 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   doc,
   addDoc,
@@ -8,7 +9,7 @@ import {
   deleteDoc,
   serverTimestamp,
 } from 'firebase/firestore';
-import { ArrowLeft, Loader2, Calendar as CalendarIcon, XCircle } from 'lucide-react';
+import { ArrowLeft, Loader2, Calendar as CalendarIcon, XCircle, Pencil } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -248,7 +249,15 @@ export default function EmployeeDetailPage() {
             Back to Directory
           </Button>
           {employee && (
-            <TerminateEmployeeDialog employee={employee} employeeId={employeeId} />
+            <div className="flex gap-2">
+              <Button asChild variant="outline">
+                <Link href={`/employees/${employeeId}/edit`}>
+                  <Pencil className="mr-2 h-4 w-4" />
+                  Edit
+                </Link>
+              </Button>
+              <TerminateEmployeeDialog employee={employee} employeeId={employeeId} />
+            </div>
           )}
         </div>
 

@@ -7,11 +7,13 @@
  * Data Structure:
  * Employee data is stored under the `/employees/{employeeId}` path, where `employeeId` corresponds to the authenticated user's UID.
  * Department data is stored under the `/departments/{departmentId}` path.
+ * Terminated employee data is stored under `/terminatedEmployees/{terminatedEmployeeId}`.
  *
  * Key Security Decisions:
  * - Employee data access is restricted to the owner.
  * - The list of departments is public to all authenticated users.
  * - For rapid prototyping, any authenticated user can add new departments.
+ * - Terminated employee data is readable and writable by any authenticated user for now.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -30,6 +32,13 @@ service cloud.firestore {
      */
     match /departments/{departmentId} {
         allow read, write: if request.auth != null;
+    }
+
+    /**
+     * @description Allow any authenticated user to read and write terminated employees.
+     */
+    match /terminatedEmployees/{terminatedEmployeeId} {
+      allow read, write: if request.auth != null;
     }
   }
 }

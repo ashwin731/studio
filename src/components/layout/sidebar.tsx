@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Briefcase, Users, LayoutDashboard, Cog, Building } from 'lucide-react';
+import { Briefcase, Users, LayoutDashboard, Cog, Building, UserX } from 'lucide-react';
 import {
   Sidebar,
   SidebarHeader,
@@ -36,6 +36,11 @@ const AppSidebar = () => {
       label: 'Departments',
       icon: Building,
     },
+    {
+      href: '/terminated',
+      label: 'Terminated',
+      icon: UserX,
+    }
   ];
 
   return (

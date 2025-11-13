@@ -7,7 +7,6 @@ import { format } from 'date-fns';
 import { CalendarIcon, Loader2, User, FileImage } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { employeeSchema, type EmployeeFormValues } from '@/lib/schemas';
-import { addEmployee } from '@/app/employees/new/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,11 +31,13 @@ import { Calendar } from '@/components/ui/calendar';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
 
 export default function EmployeeForm() {
   const [isPending, startTransition] = useTransition();
-  const [serverIssues, setServerIssues] = useState<string[]>([]);
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeSchema),
@@ -60,26 +61,25 @@ export default function EmployeeForm() {
   const photoUrl = form.watch('photo');
 
   const onSubmit = (data: EmployeeFormValues) => {
-    setServerIssues([]);
     startTransition(async () => {
-      const result = await addEmployee(data);
-
-      if (result.success) {
+      try {
+        const employeesCollection = collection(firestore, 'employees');
+        await addDoc(employeesCollection, data);
+        
         toast({
           title: 'Success!',
-          description: result.message,
+          description: "Employee profile created successfully!",
           className: 'bg-accent text-accent-foreground border-green-500',
         });
         form.reset();
-      } else {
+
+      } catch (error) {
+        console.error("Error adding employee: ", error);
         toast({
           variant: 'destructive',
           title: 'Submission Error',
-          description: result.message,
+          description: 'An unexpected error occurred. Could not save employee.',
         });
-        if (result.issues && Array.isArray(result.issues)) {
-          setServerIssues(result.issues);
-        }
       }
     });
   };
@@ -306,7 +306,7 @@ export default function EmployeeForm() {
                                 <div className="w-24 h-16 flex items-center justify-center rounded-md border border-dashed bg-muted">
                                     <FileImage className="w-8 h-8 text-muted-foreground" />
                                 </div>
-                                <Input placeholder="https://example.com/id.jpg" {...field} />
+                                <Input placeholder="https://example.com/id.jpg" />
                             </div>
                         </FormControl>
                         <FormMessage />

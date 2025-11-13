@@ -94,7 +94,7 @@ export default function EmployeeForm() {
         }
 
         const employeesCollection = collection(firestore, 'employees');
-        await addDoc(employeesCollection, employeeData)
+        addDoc(employeesCollection, employeeData)
           .catch((error) => {
             const contextualError = new FirestorePermissionError({
               operation: 'create',
@@ -132,7 +132,6 @@ export default function EmployeeForm() {
         setPhotoPreview(null);
 
       } catch (error: any) {
-        console.error("Error adding employee: ", error);
         // This will now catch both upload and Firestore errors
         toast({
           variant: 'destructive',
@@ -259,7 +258,7 @@ export default function EmployeeForm() {
                <FormField control={form.control} name="employeeId" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Employee ID <RequiredIndicator /></FormLabel>
-                    <FormControl><Input placeholder="EMP123" {...field} /></FormControl>
+                    <FormControl><Input placeholder="EMP123" {...field} disabled /></FormControl>
                     <FormMessage />
                   </FormItem>
                 )}

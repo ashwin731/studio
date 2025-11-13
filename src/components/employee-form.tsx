@@ -73,25 +73,24 @@ export default function EmployeeForm() {
   const onSubmit = (data: EmployeeFormValues) => {
     startTransition(async () => {
       try {
-        let photoBase64: string | undefined = undefined;
-        let govtIdPhotoBase64: string | undefined = undefined;
+        const employeeData: any = {
+          ...data,
+          createdAt: serverTimestamp(),
+        };
 
         if (data.photo && data.photo.length > 0) {
             const file = data.photo[0];
-            photoBase64 = await fileToBase64(file);
+            employeeData.photo = await fileToBase64(file);
+        } else {
+            delete employeeData.photo;
         }
         
         if (data.govtIdPhoto && data.govtIdPhoto.length > 0) {
             const file = data.govtIdPhoto[0];
-            govtIdPhotoBase64 = await fileToBase64(file);
+            employeeData.govtIdPhoto = await fileToBase64(file);
+        } else {
+            delete employeeData.govtIdPhoto;
         }
-
-        const employeeData = {
-          ...data,
-          photo: photoBase64,
-          govtIdPhoto: govtIdPhotoBase64,
-          createdAt: serverTimestamp(),
-        };
 
         const employeesCollection = collection(firestore, 'employees');
         await addDoc(employeesCollection, employeeData)
